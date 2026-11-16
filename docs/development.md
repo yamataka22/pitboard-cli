@@ -25,7 +25,11 @@ make docs        # docs/commands/ を cobra の定義から生成し直す
 - `docs/concepts.md`: pitboard の語彙
 - `docs/ai.md`: AI エージェントとの使い方
 - `docs/configuration.md`: 設定、トークン、開発環境への向け方
-- `internal/skill/SKILL.md`: AI が実行時に読む短い指示。`go:embed` でバイナリに入る。docs へのリンクは置かない（AI はリンク先を持っていない）
+- `internal/skill/`: AI が実行時に読む短い指示。`go:embed` でバイナリに入る。docs へのリンクは置かない（AI はリンク先を持っていない）
+  - `entry.md`: `skill install` が `~/.claude/skills/pitboard/SKILL.md` に書く入口。`pitboard skill show` を実行させるだけ。`description` は Claude Code がスキルを使う場面を判断する文なので、中身を保つ
+  - `usage.md`: コマンドの使い方。コマンドやフラグを足したらここを直す
+  - `rules.md`: pitboard の決まりと語彙の控え。正は pitboard 側の `config/api/skill.md`（`GET /api/v1/skill`）で、`skill show` はそちらを優先する。サーバーから取れないときだけ使う。リリースの前に `cp ../pitboard/config/api/skill.md internal/skill/rules.md` で写す
+- 届け方の分け方: 仕組みや言葉の意味の変更は pitboard の `config/api/skill.md` を直すだけで、CLI を更新していない人にも届く。コマンドの追加は `usage.md` を直して CLI をリリースする（サーバーの本文に新しいコマンドを書くと、古い CLI の AI が実行して失敗する）
 
 ## リリース
 
@@ -51,7 +55,7 @@ internal/cli/               cobra のコマンド。auth / space / task / skill 
 internal/config/            設定（環境変数 > 設定ファイル > 既定値）
 internal/client/            HTTP クライアント。エンベロープとエラー（終了コード）の変換
 internal/output/            JSON / テーブル出力、--fields
-internal/skill/SKILL.md     skill install が書き出す本体（go:embed）
+internal/skill/            AI 向けの説明（entry.md / usage.md / rules.md。go:embed）
 .goreleaser.yaml            リリース設定
 ```
 

@@ -2,7 +2,6 @@ package cli
 
 import (
 	"fmt"
-	"os"
 	"strconv"
 	"strings"
 
@@ -57,14 +56,26 @@ func newDoctorCmd(a *app) *cobra.Command {
 						checks = append(checks, versionCheck(a.version, c.LastVersions))
 					}
 					checks = append(checks, spaceCheck(cfg.SpaceID(), cfg.Source("space_id"), me.Spaces))
+					if r := a.fetchRules(); r.source == "server" {
+						checks = append(checks, check{"rules", true, "rules & vocabulary from server (updated " + r.updatedAt + ")", ""})
+					} else {
+						hint := ""
+						if r.err != nil {
+							hint = r.err.Hint
+						}
+						checks = append(checks, check{"rules", false, r.note, hint})
+					}
 				}
 			} else {
 				checks = append(checks, check{"token", false, "no token", "Run: pitboard auth login"})
 			}
 
-			if _, err := os.Stat(skill.ClaudePath()); err == nil {
+			switch skill.ClaudeStatus() {
+			case "ok":
 				checks = append(checks, check{"skill", true, "Claude Code skill installed (" + skill.ClaudePath() + ")", ""})
-			} else {
+			case "outdated":
+				checks = append(checks, check{"skill", false, "Claude Code skill is an old copy (" + skill.ClaudePath() + ")", "Run: pitboard skill install"})
+			default:
 				checks = append(checks, check{"skill", false, "Claude Code skill not installed", "Run: pitboard skill install"})
 			}
 

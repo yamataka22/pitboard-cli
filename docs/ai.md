@@ -4,8 +4,8 @@ CLI はフィルタとフィールドを提供し、それをどう組み合わ�
 
 ## 仕組み
 
-1. `pitboard skill install` が `~/.claude/skills/pitboard/SKILL.md` を書きます。ユーザー全体の設定なので、Claude Code をどのディレクトリで起動しても使えます
-2. ユーザーが自然言語で頼むと、Claude Code は SKILL.md を読み、`pitboard` コマンドを組み立てて実行し、JSON を読んで答えます
+1. `pitboard skill install` が `~/.claude/skills/pitboard/SKILL.md` を書きます。ユーザー全体の設定なので、Claude Code をどのディレクトリで起動しても使えます。中身は「`pitboard skill show` を実行して従う」という入口だけです
+2. ユーザーが自然言語で頼むと、Claude Code は SKILL.md に従って `pitboard skill show` を実行し、pitboard の決まりと語彙（pitboard から取る。ログインしていない・つながらないときは CLI に同梱の控え）と、コマンドの使い方（CLI に同梱）を読みます。そのうえで、`pitboard` コマンドを組み立てて実行し、JSON を読んで答えます
 3. 全コマンドは `--json`（パイプ時は自動）で同じ形の JSON を返します。`summary` を読んでから必要なら `data` を見る、エラー時は `hint` のコマンドを実行する、という約束です
 
 Claude Code は依頼文からスキルの要否を判断します。「タスク」や「pitboard」が含まれていれば拾いますが、拾わない場合は「pitboard で」と一言添えるか、`/pitboard` とスキル名を明示してください。
@@ -39,7 +39,7 @@ pitboard task list --mine --progress リリース完了 \
 ## 書き込みの安全装置
 
 - 書き込みコマンド（create / assign / move / point / archive / unarchive / comment add）は `--yes` が無いと実行されません。AI が確認なしに書き込むのを防ぐためです
-- SKILL.md は AI に「書く前にユーザーの意図を確認する」「二重作成を避けるため既存を確認する」と指示しています
+- `skill show` が出す説明は AI に「書く前にユーザーの意図を確認する」「二重作成を避けるため既存を確認する」と指示しています
 - 読み取り専用トークンを AI に渡しておけば、書き込みは API 側で拒否されます
 
 ## 個人コマンドとして保存する

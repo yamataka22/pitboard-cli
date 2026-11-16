@@ -1,6 +1,6 @@
 # pitboard の語彙
 
-CLI が返す値の意味です。AI に読ませる短い版は SKILL.md（`pitboard skill show`）にあります。
+CLI が返す値の意味です。AI に読ませる短い版は `pitboard skill show` で表示されます。
 
 ## スペース
 

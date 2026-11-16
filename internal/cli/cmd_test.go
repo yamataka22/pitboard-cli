@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -246,11 +247,20 @@ func TestDoctor(t *testing.T) {
 
 	writeConfig(t, map[string]any{"token": "pb_test", "space_id": 12})
 	api.ok("/me", meOneSpace, "")
+	api.ok("/skill", map[string]any{"content": "## ルール\n", "updated_at": "2026-11-16"}, "")
+
+	// 全文を写した古い形のスキルは NG で、skill install を案内する
 	skillPath := filepath.Join(os.Getenv("HOME"), ".claude", "skills", "pitboard", "SKILL.md")
 	_ = os.MkdirAll(filepath.Dir(skillPath), 0o755)
-	_ = os.WriteFile(skillPath, []byte("x"), 0o644)
+	_ = os.WriteFile(skillPath, []byte("---\nname: pitboard\n---\n# pitboard\n## ルール\n"), 0o644)
 	env, _, code = run(t, "doctor")
-	if code != 0 || env["ok"] != true {
+	if code != 1 || !strings.Contains(fmt.Sprint(env["data"]), "Claude Code skill is an old copy") {
+		t.Fatalf("old skill should be NG, code=%d env=%v", code, env)
+	}
+
+	run(t, "skill", "install")
+	env, _, code = run(t, "doctor")
+	if code != 0 || env["ok"] != true || !strings.Contains(fmt.Sprint(env["data"]), "updated 2026-11-16") {
 		t.Fatalf("code=%d env=%v", code, env)
 	}
 }
@@ -260,11 +270,43 @@ func TestSkillInstall(t *testing.T) {
 	env, _, code := run(t, "skill", "install")
 	path := filepath.Join(os.Getenv("HOME"), ".claude", "skills", "pitboard", "SKILL.md")
 	b, err := os.ReadFile(path)
-	if code != 0 || err != nil || !strings.Contains(string(b), "# pitboard") {
-		t.Fatalf("code=%d err=%v env=%v", code, err, env)
+	if code != 0 || err != nil || !strings.Contains(string(b), "pitboard skill show") || strings.Contains(string(b), "## 使い方") {
+		t.Fatalf("should write the entry only, code=%d err=%v env=%v", code, err, env)
 	}
 	if _, _, code := run(t, "skill", "install", "--target", "foo"); code != 1 {
 		t.Fatalf("unknown target should exit 1, got %d", code)
+	}
+}
+
+func TestSkillShow(t *testing.T) {
+	api, _ := newFakeAPI(t)
+
+	// ログインしていなければ、同梱の控え + 使い方。エラーにはしない
+	env, _, code := run(t, "skill", "show")
+	data := env["data"].(map[string]any)
+	if code != 0 || data["source"] != "bundled" || !strings.Contains(data["content"].(string), "## 語彙") || !strings.Contains(data["content"].(string), "## 使い方") {
+		t.Fatalf("code=%d env=%v", code, env)
+	}
+	if !strings.Contains(fmt.Sprint(env["context"]), "pitboard auth login") {
+		t.Fatalf("should tell how to get the latest, env=%v", env)
+	}
+
+	// ログインしていれば、サーバーの決まりと語彙 + 使い方
+	writeConfig(t, map[string]any{"token": "pb_test"})
+	api.ok("/skill", map[string]any{"content": "## ルール\n- サーバーの決まり\n", "updated_at": "2026-11-16"}, "")
+	env, _, code = run(t, "skill", "show")
+	data = env["data"].(map[string]any)
+	content := data["content"].(string)
+	if code != 0 || data["source"] != "server" || data["updated_at"] != "2026-11-16" ||
+		!strings.Contains(content, "サーバーの決まり") || !strings.Contains(content, "## 使い方") || strings.Contains(content, "## 語彙") {
+		t.Fatalf("code=%d env=%v", code, env)
+	}
+
+	// CLI が古い（426）なら、控えを出して更新を案内する
+	api.fail("/skill", 426, "cli_outdated", "pitboard-cli is outdated.", "Upgrade pitboard-cli")
+	env, _, code = run(t, "skill", "show")
+	if code != 0 || env["data"].(map[string]any)["source"] != "bundled" || !strings.Contains(fmt.Sprint(env["context"]), "Upgrade pitboard-cli") {
+		t.Fatalf("code=%d env=%v", code, env)
 	}
 }
 

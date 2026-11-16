@@ -98,6 +98,8 @@ type Client struct {
 	token   string
 	version string
 	http    *http.Client
+	// Timeout は1回のリクエストを待つ時間。0 なら 30 秒
+	Timeout time.Duration
 	// LastVersions は直近のレスポンスのバージョンヘッダー（doctor が見る）
 	LastVersions Versions
 }
@@ -194,7 +196,11 @@ func (c *Client) httpClient() (*http.Client, error) {
 	}
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.TLSClientConfig = tlsConfig
-	c.http = &http.Client{Timeout: 30 * time.Second, Transport: transport}
+	timeout := c.Timeout
+	if timeout == 0 {
+		timeout = 30 * time.Second
+	}
+	c.http = &http.Client{Timeout: timeout, Transport: transport}
 	return c.http, nil
 }
 

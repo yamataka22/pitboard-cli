@@ -1,6 +1,6 @@
 ## pitboard skill show
 
-同梱の SKILL.md を表示する
+スキル（pitboard の決まりと語彙、コマンドの使い方）を表示する
 
 ```
 pitboard skill show [flags]

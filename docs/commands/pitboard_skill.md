@@ -19,5 +19,5 @@ AI エージェントへのスキル登録（install / show）
 
 * [pitboard](pitboard.md)	 - 人と AI エージェントのための pitboard CLI
 * [pitboard skill install](pitboard_skill_install.md)	 - pitboard スキルを AI エージェントに登録する
-* [pitboard skill show](pitboard_skill_show.md)	 - 同梱の SKILL.md を表示する
+* [pitboard skill show](pitboard_skill_show.md)	 - スキル（pitboard の決まりと語彙、コマンドの使い方）を表示する
 

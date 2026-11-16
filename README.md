@@ -56,6 +56,17 @@ pitboard doctor
 
 `doctor` はこの時点では `token` と `skill` が NG になります（まだログインもスキルの登録もしていないため）。次の手順を終えてからもう一度実行すると、すべて OK になります。あとで「動かない」ときも、まずこれを実行すると原因が分かります。
 
+## 更新
+
+インストールと同じコマンドを、もう一度実行します。そのあと `pitboard skill install` も実行してください（スキルの書き方が変わっていることがあるため）。
+
+```sh
+pitboard skill install
+pitboard doctor   # すべて OK なら完了
+```
+
+pitboard の決まりや言葉の説明（スキルの中身の一部）は、CLI を更新しなくても pitboard から最新のものが届きます。CLI の更新が要るのは、新しいコマンドを使いたいときと、`doctor` が「too old」と出したときです。
+
 ## セットアップ
 
 1. pitboard の Web で **プロフィール > アクセストークン** を開き、トークンを発行する（`pb_` で始まる。一度だけ表示）。[トークンについて](docs/configuration.md#トークンについて)
@@ -89,7 +100,7 @@ AI に pitboard-cli の利用スキルを登録することで、以下のよう
 pitboard skill install       # Claude Code（~/.claude/skills/pitboard/SKILL.md）
 ```
 
-`pitboard skill install` は `~/.claude/skills/pitboard/SKILL.md` を書きます。ユーザー全体の設定なので、Claude Code をどのディレクトリで起動しても使えます。Codex は `pitboard skill install --target codex` が表示する1行を `AGENTS.md` に足します。
+`pitboard skill install` は `~/.claude/skills/pitboard/SKILL.md` を書きます。ユーザー全体の設定なので、Claude Code をどのディレクトリで起動しても使えます。中身は「`pitboard skill show` を実行して従う」という入口だけで、AI は `skill show` で、pitboard から届く最新の決まりと語彙、この CLI のコマンドの使い方を読みます。Codex は `pitboard skill install --target codex` が表示する1行を `AGENTS.md` に足します。
 
 ### 使い方
 
