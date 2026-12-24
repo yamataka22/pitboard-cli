@@ -97,3 +97,18 @@ func TestTaskShow(t *testing.T) {
 		t.Fatalf("expected 2, got %d", code)
 	}
 }
+
+func TestReportedByIsDistinctFromOwner(t *testing.T) {
+	api, _ := newFakeAPI(t)
+	writeConfig(t, map[string]any{"token": "pb_test", "space_id": 12})
+	api.routes["/api/v1/spaces/12/tasks"] = func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		if q.Get("reported_by") != "me" || q.Has("owner") || q.Get("sort") != "position" {
+			t.Errorf("unexpected filters %v", q)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "data": []any{}})
+	}
+	if _, _, code := run(t, "task", "list", "--reported-by", "me", "--sort", "position"); code != 0 {
+		t.Fatalf("code=%d", code)
+	}
+}

@@ -1,6 +1,6 @@
 ---
 name: pitboard
-description: Use the pitboard CLI to read and write tasks (list, show, create, assign, move, point, archive, comment with mentions) and read a space's vocabulary. Read this before running any `pitboard` command.
+description: Use the pitboard CLI to manage tasks and TODOs, check deadlines and unread mentions, post comments and replies, and look up space members and progress columns. Read this before running any `pitboard` command.
 ---
 
 # pitboard

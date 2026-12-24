@@ -1,6 +1,6 @@
 ## pitboard comment
 
-コメント（add）
+コメント（list / add）
 
 ### Options
 
@@ -18,5 +18,6 @@
 ### SEE ALSO
 
 * [pitboard](pitboard.md)	 - 人と AI エージェントのための pitboard CLI
-* [pitboard comment add](pitboard_comment_add.md)	 - タスクにコメントを追加する（返信・メンション可）
+* [pitboard comment add](pitboard_comment_add.md)	 - タスクや TODO にコメントを追加する（返信・メンション可）
+* [pitboard comment list](pitboard_comment_list.md)	 - スペースのコメントをスレッドごとに新着順で表示する
 

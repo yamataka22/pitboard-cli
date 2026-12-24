@@ -53,12 +53,12 @@ func TestTaskCreateSendsBody(t *testing.T) {
 
 	var out strings.Builder
 	code := Execute("test", []string{"task", "create", "--name", "週報", "--assignee", "me", "--progress", "7", "--point", "h4",
-		"--label", "1", "--label", "2", "--kind", "issue", "--document", "-", "--yes", "--json"}, &out, io.Discard, strings.NewReader("# 本文\n"))
+		"--label", "1", "--label", "2", "--kind", "task", "--document", "-", "--yes", "--json"}, &out, io.Discard, strings.NewReader("# 本文\n"))
 	if code != 0 {
 		t.Fatalf("code=%d out=%s", code, out.String())
 	}
 	if c.method != "POST" || c.body["name"] != "週報" || c.body["assignee"] != "me" || c.body["progress"] != "7" ||
-		c.body["point"] != "h4" || c.body["kind"] != "issue" || c.body["document"] != "# 本文\n" {
+		c.body["point"] != "h4" || c.body["kind"] != "task" || c.body["document"] != "# 本文\n" {
 		t.Fatalf("unexpected body %v", c.body)
 	}
 	if labels, _ := c.body["labels"].([]any); len(labels) != 2 {
@@ -111,5 +111,20 @@ func TestTaskWriteForbiddenExitCode(t *testing.T) {
 	env, _, code := run(t, "task", "create", "--name", "x", "--yes")
 	if code != 4 || env["error"] != "forbidden" {
 		t.Fatalf("code=%d env=%v", code, env)
+	}
+}
+
+func TestIssueCreation(t *testing.T) {
+	api, _ := newFakeAPI(t)
+	writeConfig(t, map[string]any{"token": "pb_test", "space_id": 12})
+	c := captureWrite(api, "/spaces/12/tasks", 43)
+	args := []string{"task", "create", "--name", "課題", "--kind", "issue", "--yes"}
+	for _, flag := range []string{"--assignee", "--point", "--progress"} {
+		if _, _, code := run(t, append(args, flag, "7")...); code != 1 || c.method != "" {
+			t.Fatalf("unexpected issue request %s: code=%d body=%v", flag, code, c.body)
+		}
+	}
+	if _, _, code := run(t, args...); code != 0 || c.body["kind"] != "issue" {
+		t.Fatalf("code=%d body=%v", code, c.body)
 	}
 }

@@ -73,12 +73,20 @@ func (a *app) put(path string, body map[string]any) (client.Envelope, error) {
 	return c.Put(path, body)
 }
 
-func (a *app) delete(path string) (client.Envelope, error) {
+func (a *app) patch(path string, body map[string]any) (client.Envelope, error) {
 	c, err := a.client()
 	if err != nil {
 		return nil, err
 	}
-	return c.Delete(path)
+	return c.Patch(path, body)
+}
+
+func (a *app) delete(path string, params url.Values) (client.Envelope, error) {
+	c, err := a.client()
+	if err != nil {
+		return nil, err
+	}
+	return c.Delete(path, params)
 }
 
 // requireYes は書き込み系の共通ガード。AI が誤って書き込まないよう --yes を必須にする
@@ -153,7 +161,7 @@ func newRoot(a *app) *cobra.Command {
 	root.SetErr(a.stderr)
 	root.SetIn(io.NopCloser(a.stdin))
 
-	root.AddCommand(newAuthCmd(a), newSpaceCmd(a), newTaskCmd(a), newCommentCmd(a), newSkillCmd(a), newDoctorCmd(a), newVersionCmd(a))
+	root.AddCommand(newAuthCmd(a), newSpaceCmd(a), newTaskCmd(a), newTodoCmd(a), newCommentCmd(a), newSkillCmd(a), newDoctorCmd(a), newVersionCmd(a))
 	return root
 }
 

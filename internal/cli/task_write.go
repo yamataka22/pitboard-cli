@@ -22,9 +22,10 @@ func newTaskCreateCmd(a *app) *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "create --name NAME [--assignee ID|NAME|me] [--progress ID|NAME] ... --yes",
-		Short: "タスクを作成する（報告者は自分、kind の既定は task）",
+		Short: "タスクを作成する（起票者は自分、kind の既定は task）",
 		Args:  cobra.NoArgs, // 引用符なしの "$VAR" が空白で割れたときに黙って捨てない
-		Long: `タスクを作成する。作成時に決められることは1回で受け付ける。
+		Long: `タスクを作成する。--kind issue はイシュー管理が有効なスペースでのみ指定できる。
+イシュー作成時は担当・進捗・サイズを設定できない。プロジェクトは有効なものから選ぶ。
 --document FILE はファイルから本文（markdown）を読む。--document - なら標準入力から読む。`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := requireYes(yes, "create a task"); err != nil {
@@ -32,6 +33,9 @@ func newTaskCreateCmd(a *app) *cobra.Command {
 			}
 			if strings.TrimSpace(name) == "" {
 				return client.NewError(client.KindArgument, "--name is required", "Run: pitboard task create --name \"...\" --yes")
+			}
+			if kind == "issue" && (assignee != "" || (progress != "" && progress != "none") || (point != "" && point != "none")) {
+				return client.NewError(client.KindArgument, "A new issue cannot have an assignee, progress or point", "Use --kind task or omit these flags")
 			}
 			spaceID, err := a.resolveSpaceID(space)
 			if err != nil {
@@ -110,7 +114,7 @@ func newTaskMoveCmd(a *app) *cobra.Command {
 	var yes bool
 	cmd := &cobra.Command{
 		Use:   "move NUMBER --to PROGRESS_ID|NAME|none --yes",
-		Short: "進捗カラムへ移動する（none で進捗なしへ。アーカイブ済みは解除される）",
+		Short: "進捗カラムへ移動する（none は未着手）。イシューはタスクに確定し、アーカイブは解除する",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := requireYes(yes, "move the task"); err != nil {
@@ -194,7 +198,7 @@ func newArchiveToggleCmd(a *app, name, short, action string, unarchive bool) *co
 			path := "/spaces/" + spaceID + "/tasks/" + args[0] + "/archive"
 			var env client.Envelope
 			if unarchive {
-				env, err = a.delete(path)
+				env, err = a.delete(path, nil)
 			} else {
 				env, err = a.post(path, map[string]any{})
 			}
@@ -215,7 +219,7 @@ func (a *app) emitTask(env client.Envelope) error {
 	_ = env.DecodeData(&t)
 	return a.emit(env, func() {
 		a.printf("%s\n", env.Summary())
-		a.printf("#%d %s  state=%s progress=%s assignee=%s point=%s\n", t.Number, t.Name, t.State, progressName(t.Progress), refName(t.Assignee, "-"), deref(t.Point, "-"))
+		a.printf("#%d %s  kind=%s state=%s progress=%s assignee=%s point=%s\n", t.Number, t.Name, t.Kind, t.State, progressName(t.Progress), refName(t.Assignee, "-"), deref(t.Point, "-"))
 		a.printf("%s\n", t.URL)
 	})
 }

@@ -99,6 +99,9 @@ func newSpaceShowCmd(a *app) *cobra.Command {
 			_ = env.DecodeData(&d)
 			return a.emit(env, func() {
 				a.printf("Space: %d %s  (you: %s / %s)\n\n", d.ID, d.Name, d.Me.Name, d.Role)
+				if d.DefaultKind != "" {
+					a.printf("Issue management: %t\n\n", d.DefaultKind == "issue")
+				}
 				a.printf("Progresses:\n")
 				for _, p := range d.Progresses {
 					suffix := ""
@@ -124,8 +127,11 @@ func newSpaceShowCmd(a *app) *cobra.Command {
 					if m.Role == "admin" {
 						flags = append(flags, "admin")
 					}
+					if m.Seat {
+						flags = append(flags, "seat")
+					}
 					if !m.Assignee {
-						flags = append(flags, "not assignable")
+						flags = append(flags, "not assignable to tasks")
 					}
 					suffix := ""
 					if len(flags) > 0 {

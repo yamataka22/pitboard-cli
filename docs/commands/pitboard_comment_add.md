@@ -1,15 +1,16 @@
 ## pitboard comment add
 
-タスクにコメントを追加する（返信・メンション可）
+タスクや TODO にコメントを追加する（返信・メンション可）
 
 ### Synopsis
 
 タスクにコメントを追加する。--body - なら本文を標準入力から読む。
---reply-to にコメント ID を渡すと返信になる（ID は task show で確認。返信への返信はできない）。
---mention にメンバー ID を渡すと本文の先頭に [@名前](mention:ID) が付き、相手に通知が届く。本文に直接この記法を書いてもよい。
+--reply-to に親コメントの ID を渡すと返信になる（ID は task show または comment list で確認）。
+--todo にタスク内の TODO 番号を渡すと、その TODO の会話を開始する。すでに会話があれば返信になる。
+--mention にメンバー ID または名前を渡すと本文の先頭に [@名前](mention:ID) が付く。本文に直接この記法を書いてもよい。
 
 ```
-pitboard comment add NUMBER --body TEXT|- [--reply-to COMMENT_ID] [--mention ID]... --yes [flags]
+pitboard comment add TASK --body TEXT|- [--reply-to COMMENT_ID | --todo TODO] [--mention ID|NAME]... --yes [flags]
 ```
 
 ### Options
@@ -18,8 +19,9 @@ pitboard comment add NUMBER --body TEXT|- [--reply-to COMMENT_ID] [--mention ID]
       --body string       本文（markdown）。- で標準入力
   -h, --help              help for add
       --mention strings   メンションするメンバー ID または名前（繰り返し指定可）
-      --reply-to string   返信先のコメント ID
+      --reply-to string   返信先の親コメント ID
       --space string      スペース ID（省略時は既定スペース）
+      --todo string       タスク内の TODO 番号
       --yes               書き込みを確認したことを示す（必須）
 ```
 
@@ -32,5 +34,5 @@ pitboard comment add NUMBER --body TEXT|- [--reply-to COMMENT_ID] [--mention ID]
 
 ### SEE ALSO
 
-* [pitboard comment](pitboard_comment.md)	 - コメント（add）
+* [pitboard comment](pitboard_comment.md)	 - コメント（list / add）
 

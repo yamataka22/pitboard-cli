@@ -11,7 +11,7 @@ pitboard をターミナルと AI エージェント（Claude Code, Codex 等）
 macOS（Apple Silicon）
 
 ```sh
-curl -fsSL https://github.com/yamataka22/pitboard-cli/releases/download/v0.1.1/pitboard_0.1.1_darwin_arm64.tar.gz | tar xz pitboard && sudo mkdir -p /usr/local/bin && sudo mv pitboard /usr/local/bin/
+curl -fsSL https://github.com/yamataka22/pitboard-cli/releases/download/v0.2.0/pitboard_0.2.0_darwin_arm64.tar.gz | tar xz pitboard && sudo mkdir -p /usr/local/bin && sudo mv pitboard /usr/local/bin/
 ```
 
 Intel Mac の場合は、URL の `darwin_arm64` を `darwin_amd64` に置き換えてください。
@@ -19,13 +19,13 @@ Intel Mac の場合は、URL の `darwin_arm64` を `darwin_amd64` に置き換�
 Linux（x86_64）
 
 ```sh
-curl -fsSL https://github.com/yamataka22/pitboard-cli/releases/download/v0.1.1/pitboard_0.1.1_linux_amd64.tar.gz | tar xz pitboard && sudo mkdir -p /usr/local/bin && sudo mv pitboard /usr/local/bin/
+curl -fsSL https://github.com/yamataka22/pitboard-cli/releases/download/v0.2.0/pitboard_0.2.0_linux_amd64.tar.gz | tar xz pitboard && sudo mkdir -p /usr/local/bin && sudo mv pitboard /usr/local/bin/
 ```
 
 Linux（arm64）
 
 ```sh
-curl -fsSL https://github.com/yamataka22/pitboard-cli/releases/download/v0.1.1/pitboard_0.1.1_linux_arm64.tar.gz | tar xz pitboard && sudo mkdir -p /usr/local/bin && sudo mv pitboard /usr/local/bin/
+curl -fsSL https://github.com/yamataka22/pitboard-cli/releases/download/v0.2.0/pitboard_0.2.0_linux_arm64.tar.gz | tar xz pitboard && sudo mkdir -p /usr/local/bin && sudo mv pitboard /usr/local/bin/
 ```
 
 ### Windows（WSL）
@@ -33,7 +33,7 @@ curl -fsSL https://github.com/yamataka22/pitboard-cli/releases/download/v0.1.1/p
 WSL で Claude Code を使っている場合、WSL の中は Linux なので、WSL のターミナルで次を実行します。
 
 ```sh
-curl -fsSL https://github.com/yamataka22/pitboard-cli/releases/download/v0.1.1/pitboard_0.1.1_linux_amd64.tar.gz | tar xz pitboard && sudo mkdir -p /usr/local/bin && sudo mv pitboard /usr/local/bin/
+curl -fsSL https://github.com/yamataka22/pitboard-cli/releases/download/v0.2.0/pitboard_0.2.0_linux_amd64.tar.gz | tar xz pitboard && sudo mkdir -p /usr/local/bin && sudo mv pitboard /usr/local/bin/
 ```
 
 ### go install
@@ -48,7 +48,7 @@ go install github.com/yamataka22/pitboard-cli/cmd/pitboard@latest
 
 ```sh
 pitboard version
-# pitboard-cli 0.1.1 などのバージョンが表示されたら正常にインストールされています
+# pitboard-cli 0.2.0 などのバージョンが表示されたら正常にインストールされています
 
 pitboard doctor
 # 設定・トークン・API 接続・既定スペース・スキルをまとめて診断します
@@ -91,7 +91,7 @@ AI に pitboard-cli の利用スキルを登録することで、以下のよう
 
 進行中で1週間以上動いていないタスクは？
 
-#42 の内容を要約して
+マイTODOのうち明日までに期限が来るものと、自分宛ての未読コメントを教えて
 ```
 
 ### スキルのインストール
@@ -112,44 +112,64 @@ pitboard で自分が担当のタスクのうち、8/31〜9/4 にリリース完
 /pitboard 担当が決まっていないタスクを一覧して
 ```
 
-書き込みも頼めます。作成、担当変更、進捗カラムの移動、ポイント、アーカイブ、コメントです。
+タスクの作成や進捗の変更、TODO の依頼・完了、コメントの投稿も頼めます。
 
 ```
 pitboard #42 を鈴木さんの担当にして、リリース待ちに動かして
 
-pitboard #42 に「確認してください」と鈴木さん宛にコメントして
+pitboard #42 に「画面を確認する」という TODO を作って、期限を金曜の16時にして鈴木さんと田中さんに依頼して
 ```
 
 定型の依頼を[個人コマンドにする方法](docs/ai.md#個人コマンドとして保存する)と、[cron から定期実行する方法](docs/ai.md#定期的に動かす)は別にまとめています。
 
 ## コマンドを直接使う
 
-上記のように AI のスキルで利用するのではなく、CLI コマンドを直接利用することも可能です。
+### 自分の仕事を確認する
 
 ```sh
-pitboard space show                                          # 進捗カラム・メンバー・プロジェクトの ID と名前
-pitboard task list --mine --state in_progress                # 自分の担当で進行中
-pitboard task list --progress リリース完了 --progress-changed-since 2026-09-01   # 9/1 以降にそのカラムに入ったもの（アーカイブ済みも含む）
-pitboard task show 42
-pitboard task create --name "週報を書く" --assignee me --progress 作業中 --yes   # ID の代わりに名前でもよい
-pitboard task move 42 --to リリース待ち --yes
-pitboard comment add 42 --body "レビューお願いします" --mention 鈴木 --yes   # メンション付きコメント
-pitboard task list --json --fields number,name,state         # JSON（パイプ時は自動）
+pitboard space show                                  # 進捗カラム・メンバーなどの名前と ID
+pitboard task list --kind task --mine --state in_progress
+pitboard task list --reported-by me --sort position   # マイ起票（自分の担当は除く）
+pitboard todo list --mine                             # 自分の未完了分
+pitboard todo list --requested-by me --status all     # 自分からほかの人への依頼
+pitboard comment list --filter mentions --unread      # 自分宛ての未読があるスレッド
+pitboard task show 42 --json --fields todos,comments
 ```
+
+一覧を最後まで取得するには `--all` を付けます。コメントや TODO を表示しても、Web の未読や確認待ちはそのままです。
+
+### タスクと TODO を作る
+
+```sh
+pitboard task create --name "新しい画面を公開する" --assignee me --progress 作業中 --yes
+# 作成したタスクの番号が 42 の場合
+pitboard todo create 42 --name "画面を確認する" --assignee 鈴木 --assignee 田中 \
+  --due-date 2027-01-15 --due-time 16:00 --comment "スマホでの確認をお願いします" --yes
+```
+
+TODO の番号はタスクごとに付きます。上の例で作った TODO が #1 なら、依頼を受けた鈴木さんは次のように自分の分を完了できます。
+
+```sh
+pitboard todo show 42 1
+pitboard comment add 42 --todo 1 --body "スマホで確認中です" --yes
+pitboard todo done 42 1 --comment "問題ありませんでした" --yes
+```
+
+`todo done` と `todo reopen` は既定で自分の担当分に適用されます。全員の担当分が済むと TODO 全体が完了します。全体を直接変更する場合だけ `--whole` を指定してください。
 
 全コマンドとオプションは[コマンドリファレンス](docs/commands/README.md)に、`state` や `progress_changed_at` の意味は [pitboard の語彙](docs/concepts.md)にあります。
 
 ## ドキュメント
 
 - [コマンドリファレンス](docs/commands/README.md): 全コマンドとオプション（`--help` と同じ内容）
-- [pitboard の語彙](docs/concepts.md): state、progress_changed_at、ポイント、kind の意味
+- [pitboard の語彙](docs/concepts.md): ボードと検索条件、TODO の完了、コメントの未読
 - [AI エージェントと使う](docs/ai.md): 頼み方、個人コマンド、cron からの定期実行、書き込みの安全装置
 - [設定](docs/configuration.md): 設定ファイル、環境変数、トークン、macOS の Gatekeeper、開発環境への向け方、API を直接使うことについて
 - [開発](docs/development.md): ビルド、テスト、リリース
 
 ## 設計の要点
 
-- **タスクを直接 update する口はありません。** 更新は「担当を変える」「カラムを動かす」のような意図ごとのコマンドだけで、Web の操作と同じ処理を通ります。1タスク1担当、期限日なし、といった制約は API 側で強制されます
-- **書き込みは `--yes` が必須**です。AI が確認なしに書き込むのを防ぎます
+- タスクの担当者は1人までです。タスク内の TODO には複数の担当者と期限を設定できます
+- **書き込みには読み書きトークンと `--yes` が必要**です
 - **日付は AI（またはあなた）が計算して ISO 形式で渡します。** 「今週」「7日前」のような相対指定は CLI にはありません
 - pitboard が公式に対応するのはこの CLI だけです。HTTP API を直接使うのは自己責任です（[API を直接使うことについて](docs/configuration.md#api-を直接使うことについて)）

@@ -45,6 +45,7 @@ type spaceDetail struct {
 		Name     string `json:"name"`
 		Role     string `json:"role"`
 		Assignee bool   `json:"assignee"`
+		Seat     bool   `json:"seat"`
 		Me       bool   `json:"me"`
 	} `json:"members"`
 }
@@ -82,22 +83,59 @@ type taskSummary struct {
 	URL               string       `json:"url"`
 }
 
+type todoTask struct {
+	Number   int    `json:"number"`
+	Name     string `json:"name"`
+	Archived bool   `json:"archived"`
+}
+
+type todoMember struct {
+	ref
+	Seat bool `json:"seat"`
+}
+
+type todoAssignee struct {
+	todoMember
+	Done bool `json:"done"`
+}
+
+type todoDetail struct {
+	Number            int            `json:"number"`
+	Task              todoTask       `json:"task"`
+	Name              string         `json:"name"`
+	Document          string         `json:"document"`
+	Done              bool           `json:"done"`
+	CompletedAt       string         `json:"completed_at"`
+	DueDate           string         `json:"due_date"`
+	DueTime           string         `json:"due_time"`
+	Overdue           bool           `json:"overdue"`
+	Owner             *todoMember    `json:"owner"`
+	Assignees         []todoAssignee `json:"assignees"`
+	RequestPending    bool           `json:"request_pending"`
+	CompletionPending bool           `json:"completion_pending"`
+	CommentID         int            `json:"comment_id"`
+	URL               string         `json:"url"`
+}
+
 type taskComment struct {
-	ID        int           `json:"id"`
-	Author    ref           `json:"author"`
-	Content   string        `json:"content"`
-	CreatedAt string        `json:"created_at"`
-	Replies   []taskComment `json:"replies"`
+	Task        *todoTask     `json:"task"`
+	TodoID      int           `json:"todo_id"`
+	TodoNumber  int           `json:"todo_number"`
+	Removed     bool          `json:"removed"`
+	Unread      bool          `json:"unread"`
+	Mentioned   bool          `json:"mentioned"`
+	MentionKind string        `json:"mention_kind"`
+	ID          int           `json:"id"`
+	Author      ref           `json:"author"`
+	Content     string        `json:"content"`
+	CreatedAt   string        `json:"created_at"`
+	Replies     []taskComment `json:"replies"`
 }
 
 type taskDetail struct {
 	taskSummary
-	Document *string `json:"document"`
-	Todos    []struct {
-		ID   int    `json:"id"`
-		Name string `json:"name"`
-		Done bool   `json:"done"`
-	} `json:"todos"`
+	Document     *string       `json:"document"`
+	Todos        []todoDetail  `json:"todos"`
 	Comments     []taskComment `json:"comments"`
 	RelatedTasks []struct {
 		Number int    `json:"number"`

@@ -1,14 +1,12 @@
 package cli
 
 import (
-	"encoding/json"
 	"net/url"
 	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
 
-	"github.com/yamataka22/pitboard-cli/internal/client"
 	"github.com/yamataka22/pitboard-cli/internal/output"
 )
 
@@ -20,11 +18,11 @@ func newTaskCmd(a *app) *cobra.Command {
 
 // taskListFlags は task list のオプション。API のパラメータ名と一致させる
 type taskListFlags struct {
-	space, state, progress, assignee, owner, project, point, kind, archived string
-	labels                                                                  []string
-	since, until, query, sort, order                                        string
-	mine, all                                                               bool
-	page, perPage                                                           int
+	space, state, progress, assignee, owner, reportedBy, project, point, kind, archived string
+	labels                                                                              []string
+	since, until, query, sort, order                                                    string
+	mine                                                                                bool
+	pages                                                                               listFlags
 }
 
 func (f *taskListFlags) values() url.Values {
@@ -42,6 +40,7 @@ func (f *taskListFlags) values() url.Values {
 		set("assignee", f.assignee)
 	}
 	set("owner", f.owner)
+	set("reported_by", f.reportedBy)
 	set("project", f.project)
 	for _, l := range f.labels {
 		v.Add("label[]", l)
@@ -54,12 +53,6 @@ func (f *taskListFlags) values() url.Values {
 	set("q", f.query)
 	set("sort", f.sort)
 	set("order", f.order)
-	if f.page > 0 {
-		set("page", strconv.Itoa(f.page))
-	}
-	if f.perPage > 0 {
-		set("per_page", strconv.Itoa(f.perPage))
-	}
 	return v
 }
 
@@ -70,34 +63,28 @@ func newTaskListCmd(a *app) *cobra.Command {
 		Short: "タスクの一覧（既定: アーカイブ除外、番号の降順）",
 		Args:  cobra.NoArgs,
 		Long: `スペースのタスクを一覧する。日付は ISO 8601（2026-09-01）で渡す。"7d" や "thisweek" のような相対指定は無い。
---progress-changed-since / --until を付けるとアーカイブ済みも含まれる（除くなら --archived none）。`,
+--reported-by me はマイ起票（担当未定を含み、自分の担当を除く）。--owner me は自己担当も含む。
+進捗ボードの集計は --kind task を指定する。イシューに戻したカードには直前の進捗が残る。
+--progress-changed-since / --progress-changed-until を付けるとアーカイブ済みも含まれる（除くなら --archived none）。`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			spaceID, err := a.resolveSpaceID(f.space)
 			if err != nil {
 				return err
 			}
 			path := "/spaces/" + spaceID + "/tasks"
-			env, err := a.get(path, f.values())
+			env, err := a.list(path, f.values(), f.pages)
 			if err != nil {
 				return err
-			}
-			if f.all {
-				if env, err = a.fetchAllPages(path, f.values(), env); err != nil {
-					return err
-				}
 			}
 			var tasks []taskSummary
 			_ = env.DecodeData(&tasks)
 			return a.emit(env, func() {
 				rows := make([][]string, len(tasks))
 				for i, t := range tasks {
-					rows[i] = []string{"#" + strconv.Itoa(t.Number), t.State, progressName(t.Progress), deref(t.Point, "-"), refName(t.Assignee, "-"), t.Name}
+					rows[i] = []string{"#" + strconv.Itoa(t.Number), t.Kind, t.State, progressName(t.Progress), deref(t.Point, "-"), refName(t.Assignee, "-"), t.Name}
 				}
-				output.Table(a.stdout, []string{"#", "State", "Progress", "Point", "Assignee", "Name"}, rows)
-				a.printf("\n%s\n", env.Summary())
-				if p, ok := envPagination(env); ok && p.HasNext {
-					a.printf("(page %d of more; use --all or --page %d)\n", p.Page, p.Page+1)
-				}
+				output.Table(a.stdout, []string{"#", "Kind", "State", "Progress", "Point", "Assignee", "Name"}, rows)
+				a.printPagination(env)
 			})
 		},
 	}
@@ -107,7 +94,8 @@ func newTaskListCmd(a *app) *cobra.Command {
 	fl.StringVar(&f.progress, "progress", "", "進捗カラム ID または名前")
 	fl.StringVar(&f.assignee, "assignee", "", "メンバー ID または名前 | me | none")
 	fl.BoolVar(&f.mine, "mine", false, "--assignee me の別名")
-	fl.StringVar(&f.owner, "owner", "", "メンバー ID または名前 | me")
+	fl.StringVar(&f.owner, "owner", "", "起票者の ID または名前 | me")
+	fl.StringVar(&f.reportedBy, "reported-by", "", "起票者の ID または名前 | me（自己担当を除く。me でマイ起票）")
 	fl.StringVar(&f.project, "project", "", "プロジェクト ID または名前 | none")
 	fl.StringSliceVar(&f.labels, "label", nil, "ラベル ID または名前（繰り返し指定で AND）")
 	fl.StringVar(&f.point, "point", "", "h1 | h4 | d1 .. d5 | none")
@@ -118,49 +106,8 @@ func newTaskListCmd(a *app) *cobra.Command {
 	fl.StringVarP(&f.query, "query", "q", "", "番号・タスク名・本文を検索")
 	fl.StringVar(&f.sort, "sort", "", "code（既定）| updated | created | progress_changed | position")
 	fl.StringVar(&f.order, "order", "", "asc | desc（既定は --sort による）")
-	fl.BoolVar(&f.all, "all", false, "ページングを最後まで辿る")
-	fl.IntVar(&f.page, "page", 0, "ページ番号")
-	fl.IntVar(&f.perPage, "per-page", 0, "1ページの件数（最大 200）")
+	f.pages.bind(cmd)
 	return cmd
-}
-
-// fetchAllPages は has_next が false になるまで辿り、data を結合したエンベロープを返す
-func (a *app) fetchAllPages(path string, params url.Values, first client.Envelope) (client.Envelope, error) {
-	all, _ := first["data"].([]any)
-	env := first
-	for {
-		p, ok := envPagination(env)
-		if !ok || !p.HasNext {
-			break
-		}
-		params.Set("page", strconv.Itoa(p.Page+1))
-		next, err := a.get(path, params)
-		if err != nil {
-			return nil, err
-		}
-		rows, _ := next["data"].([]any)
-		all = append(all, rows...)
-		env = next
-	}
-	first["data"] = all
-	if p, ok := envPagination(env); ok {
-		first.SetContext("pagination", map[string]any{"page": 1, "per_page": len(all), "has_next": false, "total": p.Total})
-	}
-	return first, nil
-}
-
-func envPagination(env client.Envelope) (pagination, bool) {
-	ctx, _ := env["context"].(map[string]any)
-	raw, ok := ctx["pagination"]
-	if !ok {
-		return pagination{}, false
-	}
-	b, _ := json.Marshal(raw)
-	var p pagination
-	if err := json.Unmarshal(b, &p); err != nil {
-		return pagination{}, false
-	}
-	return p, true
 }
 
 func newTaskShowCmd(a *app) *cobra.Command {
@@ -207,20 +154,13 @@ func newTaskShowCmd(a *app) *cobra.Command {
 				if len(t.Todos) > 0 {
 					a.printf("\nTodos (%d/%d):\n", t.TodoDoneCount, t.TodoCount)
 					for _, td := range t.Todos {
-						mark := " "
-						if td.Done {
-							mark = "x"
-						}
-						a.printf("  [%s] %s\n", mark, td.Name)
+						a.printf("  %s\n", td.line())
 					}
 				}
 				if len(t.Comments) > 0 {
 					a.printf("\nComments:\n")
 					for _, c := range t.Comments {
-						a.printf("  [%d] %s (%s):\n    %s\n", c.ID, c.Author.Name, c.CreatedAt, strings.ReplaceAll(c.Content, "\n", "\n    "))
-						for _, r := range c.Replies {
-							a.printf("    ↳ [%d] %s (%s):\n      %s\n", r.ID, r.Author.Name, r.CreatedAt, strings.ReplaceAll(r.Content, "\n", "\n      "))
-						}
+						a.printThread(c)
 					}
 				}
 				if len(t.RelatedTasks) > 0 {

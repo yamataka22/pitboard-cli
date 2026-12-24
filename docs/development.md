@@ -33,14 +33,16 @@ make docs        # docs/commands/ を cobra の定義から生成し直す
 
 ## リリース
 
+新しい検索条件や操作に対応するサーバーを先に反映します。例えば `task list --reported-by me` を旧サーバーに送ると、起票者による絞り込みが無視されることがあります。リリース前に `make docs` でリファレンスを生成し、`internal/skill/rules.md` を上記の手順で同期します。
+
 `v*` タグを push すると GitHub Actions の goreleaser が各 OS 向けのバイナリを GitHub Releases に出します。
 
 ```sh
 goreleaser release --snapshot --clean  # 任意。dist/ に出るだけで push しない
-make release VERSION=0.1.1
+make release VERSION=0.2.0
 ```
 
-`make release` は test と `goreleaser check` を通したあと、README のインストール手順にあるファイル名の版を更新してコミットし、タグを打って push します。README は Releases の実際のファイル名（`pitboard_0.1.1_darwin_arm64.tar.gz` など）を書いているためで、版が合っていなければ release ワークフローの側でも止まります。
+`make release` は test と `goreleaser check` を通したあと、README のインストール手順にあるファイル名の版を更新してコミットし、タグを打って push します。README は Releases の実際のファイル名（`pitboard_0.2.0_darwin_arm64.tar.gz` など）を書いているためで、版が合っていなければ release ワークフローの側でも止まります。
 
 タグと Release の消し直しは事故りやすいので、失敗したらパッチバージョンを上げて出し直します。
 
@@ -51,7 +53,7 @@ make release VERSION=0.1.1
 ```
 cmd/pitboard/main.go        エントリポイント（version は ldflags で埋める）
 cmd/gendocs/main.go         docs/commands/ の生成
-internal/cli/               cobra のコマンド。auth / space / task / skill / doctor / version
+internal/cli/               cobra のコマンド。auth / space / task / todo / comment / skill / doctor / version
 internal/config/            設定（環境変数 > 設定ファイル > 既定値）
 internal/client/            HTTP クライアント。エンベロープとエラー（終了コード）の変換
 internal/output/            JSON / テーブル出力、--fields

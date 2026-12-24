@@ -1,6 +1,6 @@
 ## pitboard task move
 
-進捗カラムへ移動する（none で進捗なしへ。アーカイブ済みは解除される）
+進捗カラムへ移動する（none は未着手）。イシューはタスクに確定し、アーカイブは解除する
 
 ```
 pitboard task move NUMBER --to PROGRESS_ID|NAME|none --yes [flags]

@@ -113,7 +113,7 @@ func (c *Client) Get(path string, params url.Values) (Envelope, error) {
 	return c.do(http.MethodGet, path, params, nil)
 }
 
-// Post / Put / Delete は JSON ボディで送る。書き込み API 用
+// Post / Put / Patch は JSON ボディで送る。
 func (c *Client) Post(path string, body map[string]any) (Envelope, error) {
 	return c.do(http.MethodPost, path, nil, body)
 }
@@ -122,8 +122,12 @@ func (c *Client) Put(path string, body map[string]any) (Envelope, error) {
 	return c.do(http.MethodPut, path, nil, body)
 }
 
-func (c *Client) Delete(path string) (Envelope, error) {
-	return c.do(http.MethodDelete, path, nil, nil)
+func (c *Client) Patch(path string, body map[string]any) (Envelope, error) {
+	return c.do(http.MethodPatch, path, nil, body)
+}
+
+func (c *Client) Delete(path string, params url.Values) (Envelope, error) {
+	return c.do(http.MethodDelete, path, params, nil)
 }
 
 func (c *Client) do(method, path string, params url.Values, body map[string]any) (Envelope, error) {
